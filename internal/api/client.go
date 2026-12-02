@@ -1,5 +1,7 @@
 // Package api is the client of the GitHub-compatible API of an
-// ErvisioRepo server: REST under /api/v3 and GraphQL at /api/graphql.
+// ErvisioRepo server: REST under /api/v3 and GraphQL at /api/graphql. The
+// native REST API under /api/v1 is reached with V1 for the few features
+// the GitHub-shaped API does not carry.
 package api
 
 import (
@@ -50,6 +52,11 @@ func (c *Client) RESTURL(p string) string {
 		return p
 	}
 	return c.BaseURL() + "/api/v3/" + strings.TrimPrefix(p, "/")
+}
+
+// V1URL resolves a path relative to the native API under /api/v1.
+func (c *Client) V1URL(p string) string {
+	return c.BaseURL() + "/api/v1/" + strings.TrimPrefix(p, "/")
 }
 
 // GraphQLURL is the GraphQL endpoint.
@@ -114,6 +121,69 @@ func (c *Client) REST(method, p string, in, out any) (string, error) {
 		}
 	}
 	return NextPage(resp.Header.Get("Link")), nil
+}
+
+// V1 sends a JSON request to the native API (/api/v1) and decodes a JSON
+// answer into out (when not nil). The native API takes the token as a
+// Bearer credential and answers errors as application/problem+json.
+func (c *Client) V1(method, p string, in, out any) error {
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return fmt.Errorf("encode request: %w", err)
+		}
+		body = bytes.NewReader(b)
+	}
+	header := http.Header{"Accept": {"application/json"}}
+	if c.Token != "" {
+		header.Set("Authorization", "Bearer "+c.Token)
+	}
+	resp, err := c.Request(method, c.V1URL(p), body, header)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close() //nolint:errcheck // read-only body
+	if resp.StatusCode >= 300 {
+		return handleProblem(resp)
+	}
+	if out != nil && resp.StatusCode != http.StatusNoContent {
+		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+			return fmt.Errorf("decode response from %s: %w", resp.Request.URL, err)
+		}
+	}
+	return nil
+}
+
+// handleProblem builds an *HTTPError from an answer of the native API,
+// reading its problem+json body.
+func handleProblem(resp *http.Response) error {
+	e := &HTTPError{StatusCode: resp.StatusCode, RequestURL: resp.Request.URL, Scopes: resp.Header.Get("X-Oauth-Scopes")}
+	e.Problem = strings.HasPrefix(resp.Header.Get("Content-Type"), "application/problem+json")
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		e.Message = err.Error()
+		return e
+	}
+	var parsed struct {
+		Title  string `json:"title"`
+		Detail string `json:"detail"`
+		Errors []struct {
+			Path string `json:"path"`
+			Msg  string `json:"msg"`
+		} `json:"errors"`
+	}
+	if json.Unmarshal(body, &parsed) != nil {
+		return e
+	}
+	e.Message = parsed.Detail
+	if e.Message == "" {
+		e.Message = parsed.Title
+	}
+	for _, fe := range parsed.Errors {
+		e.Errors = append(e.Errors, FieldError{Field: fe.Path, Message: fe.Msg})
+	}
+	return e
 }
 
 var linkRE = regexp.MustCompile(`<([^>]+)>;\s*rel="([^"]+)"`)
@@ -188,6 +258,9 @@ type HTTPError struct {
 	Errors     []FieldError
 	// Scopes is the X-OAuth-Scopes header of the answer.
 	Scopes string
+	// Problem is set when the answer was application/problem+json, that
+	// is, produced by a route of the native API rather than by a missing one.
+	Problem bool
 }
 
 // FieldError is one entry of the "errors" list of a 422.

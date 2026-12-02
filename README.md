@@ -61,6 +61,7 @@ Credentials live in `~/.config/eg/hosts.yml` (mode 0600), settings in
 | `eg repo clone <repo> [dir] [-- gitflags]` | adds an `upstream` remote for forks (`-u`, `--no-upstream`) |
 | `eg repo create [name]` | `--public/--private/--internal`, `-d`, `--clone`, `--source . --push`, `--remote`, `--add-readme`, `-g/--gitignore`, `-l/--license` |
 | `eg repo fork [repo] [-- gitflags]` | `--clone`, `--remote`, `--remote-name`, `--org`, `--fork-name`; renames `origin` to `upstream` like gh |
+| `eg repo import <url> [owner/name]` | imports any Git remote through `/api/v1/imports`: `--owner`, `--name`, `-d`, `--visibility/--public/--private/--internal`, `--fork-of`, `--upstream`, `--link none\|mirror\|backup\|sync`, `--include`, `--lfs`, `--credential`, `--no-wait`, `--json`; waits and prints progress on stderr; `eg repo import status <id\|owner/name>` and `eg repo import cancel <id>` |
 | `eg repo gitignore list / view`, `eg repo license list / view` | templates of the server; `license view --web` |
 | `eg repo delete [repo] [--yes]` | |
 | `eg repo edit [repo]` | `--description`, `--default-branch`, `--visibility` |

@@ -61,6 +61,7 @@ in `~/.config/eg/config.yml`, con la stessa struttura di gh.
 | `eg repo clone <repo> [dir] [-- gitflags]` | aggiunge il remote `upstream` per i fork (`-u`, `--no-upstream`) |
 | `eg repo create [nome]` | `--public/--private/--internal`, `-d`, `--clone`, `--source . --push`, `--remote`, `--add-readme`, `-g/--gitignore`, `-l/--license` |
 | `eg repo fork [repo] [-- gitflags]` | `--clone`, `--remote`, `--remote-name`, `--org`, `--fork-name`; rinomina `origin` in `upstream` come gh |
+| `eg repo import <url> [owner/nome]` | importa qualsiasi remote Git tramite `/api/v1/imports`: `--owner`, `--name`, `-d`, `--visibility/--public/--private/--internal`, `--fork-of`, `--upstream`, `--link none\|mirror\|backup\|sync`, `--include`, `--lfs`, `--credential`, `--no-wait`, `--json`; attende e stampa l'avanzamento su stderr; `eg repo import status <id\|owner/nome>` e `eg repo import cancel <id>` |
 | `eg repo gitignore list / view`, `eg repo license list / view` | template del server; `license view --web` |
 | `eg repo delete [repo] [--yes]` | |
 | `eg repo edit [repo]` | `--description`, `--default-branch`, `--visibility` |

@@ -136,7 +136,7 @@ func Complete(w io.Writer, root *cmdutil.Command, aliases []string, words []stri
 			cands = c.Flags.FlagNames()
 		}
 		cands = append(cands, "--help")
-	} else if c.Run == nil {
+	} else if c.Run == nil || len(c.Commands()) > 0 {
 		for _, s := range c.Commands() {
 			if !s.Hidden {
 				cands = append(cands, s.Name())

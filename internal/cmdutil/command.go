@@ -104,6 +104,13 @@ func (c *Command) Sub(name string) *Command {
 
 // Execute runs the command addressed by args.
 func (c *Command) Execute(args []string) error {
+	if c.Run != nil && len(args) > 0 {
+		// A command that runs by itself may also have subcommands (eg repo
+		// import <url> and eg repo import status <id>).
+		if sub := c.Sub(args[0]); sub != nil {
+			return sub.Execute(args[1:])
+		}
+	}
 	if c.Run == nil {
 		if len(args) == 0 {
 			c.PrintHelp()
@@ -285,7 +292,7 @@ func (c *Command) WriteHelp(w io.Writer) {
 		}
 		section("ALIASES", strings.Join(al, "\n"))
 	}
-	if c.Run == nil {
+	if len(c.subs) > 0 {
 		width := 0
 		for _, s := range c.subs {
 			width = max(width, len(s.Name())+1)

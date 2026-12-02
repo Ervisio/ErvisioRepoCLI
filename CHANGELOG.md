@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `eg repo import <url> [owner/name]` imports any Git remote (https or ssh) through the native
+  `/api/v1/imports` endpoints: `--owner`, `--name`, `-d`, `--visibility/--public/--private/--internal`,
+  `--fork-of owner/name` (fork of a local repository), `--upstream`, `--link none|mirror|backup|sync`,
+  `--include kinds|none`, `--lfs`, `--credential` (id or name of a saved remote credential),
+  `--no-wait` and `--json`. It waits for the import and prints progress on stderr; on a terminal it
+  asks to create a fork when the preview finds the parent on the server, otherwise it prints a hint.
+  `eg repo import status <id|owner/name>` and `eg repo import cancel <id>` follow a running import.
+  Servers without these routes get the usual "not supported yet" message.
+- `api.Client.V1` for `/api/v1` calls (Bearer token, `application/problem+json` errors), and
+  commands that run by themselves can now also have subcommands. `go.mod` is unchanged.
+
 ## [0.1.1] - 2026-11-16
 
 ### Added
